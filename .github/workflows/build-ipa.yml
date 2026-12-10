@@ -1,0 +1,63 @@
+name: Build IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '产物名后缀'
+        default: 'pure'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Show toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+
+      - name: Install Flutter 3.47.7
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/f.zip" \
+            "https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_arm64_3.47.7-stable.zip"
+          unzip -q "$RUNNER_TEMP/f.zip" -x 'flutter/bin/cache/artifacts/engine/android-*/*' -d "$HOME/flutter-sdk"
+          echo "$HOME/flutter-sdk/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Resolve deps
+        run: |
+          flutter --version
+          python3 app/tool/l10n_merge.py --no-gen || true
+          cd app
+          flutter pub get --enforce-lockfile
+          flutter gen-l10n
+
+      - name: Build (unsigned release)
+        working-directory: app
+        run: bash ../tooling/ios/build.sh --release --no-codesign
+
+      - name: Package IPA
+        run: |
+          APP=$(find app/build/ios/iphoneos -maxdepth 1 -name '*.app' | head -1)
+          echo "app: $APP"
+          test -n "$APP"
+          mkdir -p "$RUNNER_TEMP/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/Payload/"
+          cd "$RUNNER_TEMP"
+          zip -qry "dsh-pure-unsigned.ipa" Payload
+          ls -lh dsh-pure-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa-unsigned
+          path: ${{ runner.temp }}/dsh-pure-unsigned.ipa
+          retention-days: 14
