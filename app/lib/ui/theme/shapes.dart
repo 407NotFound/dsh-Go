@@ -22,11 +22,11 @@ import 'squircle.dart';
 /// DSH 官方 Web 的阶梯是 4/8/12/16/20/28(panel = 28),这里在触屏上整体
 /// 放大一点,但保留 28 作为最外层容器半径,与官方 composer 一致。
 abstract final class AppShape {
-  static const xs = 8.0;
-  static const sm = 12.0;
-  static const md = 18.0;
-  static const lg = 24.0;
-  static const xl = 32.0;
+  static const xs = 2.0;
+  static const sm = 3.0;
+  static const md = 4.0;
+  static const lg = 6.0;
+  static const xl = 8.0;
 
   static const radiusXs = BorderRadius.all(Radius.circular(xs));
   static const radiusSm = BorderRadius.all(Radius.circular(sm));
